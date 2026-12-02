@@ -188,7 +188,7 @@ function asRecord(value: Json): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function authorsOf(structured: Json): string[] {
+export function authorsOf(structured: Json): string[] {
   const authors = asRecord(structured).authors;
   if (!Array.isArray(authors)) return [];
   const out: string[] = [];

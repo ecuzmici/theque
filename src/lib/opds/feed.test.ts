@@ -125,7 +125,7 @@ describe("bookEntryFromRow and booksFeed", () => {
     description: "A murder & a mystery.",
     structured: { authors: ["Robert Jackson Bennett"] },
     image_url: "https://images.example.com/cover.png?x=1&y=2",
-    genre_keys: ["mystery-crime", "nope"],
+    genre_keys: ["thriller-mystery", "nope"],
     mood_keys: ["tense"],
   });
 
@@ -137,7 +137,7 @@ describe("bookEntryFromRow and booksFeed", () => {
       summary: "A murder & a mystery.",
       updated: "2026-10-02T00:00:00.000Z",
       categories: [
-        { scheme: "urn:theque:genre", label: "Mystery & Crime" },
+        { scheme: "urn:theque:genre", label: "Thriller & Mystery" },
         { scheme: "urn:theque:mood", label: "Mood: Tense" },
       ],
       cover: { href: "https://images.example.com/cover.png?x=1&y=2", type: "image/png" },
@@ -169,7 +169,7 @@ describe("bookEntryFromRow and booksFeed", () => {
     expect(xml).toContain('rel="http://opds-spec.org/image/thumbnail"');
     expect(xml).toContain("<author><name>Robert Jackson Bennett</name></author>");
     expect(xml).toContain('<summary type="text">A murder &amp; a mystery.</summary>');
-    expect(xml).toContain('<category scheme="urn:theque:genre" term="Mystery &amp; Crime" label="Mystery &amp; Crime"/>');
+    expect(xml).toContain('<category scheme="urn:theque:genre" term="Thriller &amp; Mystery" label="Thriller &amp; Mystery"/>');
     expect(xml).not.toContain("& ");
   });
 });

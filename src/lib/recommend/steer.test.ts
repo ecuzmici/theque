@@ -49,7 +49,7 @@ describe("steerFromChips", () => {
   });
 
   it("gives the genre label alone", () => {
-    expect(steerFromChips({ category: "books", genre: "memoir-biography" })).toBe("Memoir & Bio");
+    expect(steerFromChips({ category: "books", genre: "ai-robots" })).toBe("AI & Robots");
   });
 
   it("gives an empty string without chips", () => {

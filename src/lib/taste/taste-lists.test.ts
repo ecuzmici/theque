@@ -14,9 +14,9 @@ import {
 } from "./taste-lists";
 
 describe("taste lists", () => {
-  it("holds 12 watch genres, 12 book genres and 10 moods", () => {
+  it("holds 12 watch genres, 13 book genres and 10 moods", () => {
     expect(WATCH_GENRES).toHaveLength(12);
-    expect(BOOK_GENRES).toHaveLength(12);
+    expect(BOOK_GENRES).toHaveLength(13);
     expect(MOODS.map((m) => m.label)).toEqual([
       "Cozy",
       "Funny",
@@ -45,7 +45,8 @@ describe("taste lists", () => {
   });
 
   it("checks a genre key against the list of the category", () => {
-    expect(isGenreKeyFor("books", "scifi")).toBe(true);
+    expect(isGenreKeyFor("books", "space-opera")).toBe(true);
+    expect(isGenreKeyFor("books", "scifi")).toBe(false);
     expect(isGenreKeyFor("movies_and_tv", "scifi")).toBe(false);
     expect(isGenreKeyFor("movies_and_tv", "scifi-fantasy")).toBe(true);
     expect(isGenreKeyFor("articles", "horror")).toBe(false);
@@ -60,8 +61,8 @@ describe("taste lists", () => {
   });
 
   it("returns labels or null", () => {
-    expect(genreLabel("books", "memoir-biography")).toBe("Memoir & Bio");
-    expect(genreLabel("movies_and_tv", "memoir-biography")).toBeNull();
+    expect(genreLabel("books", "post-apocalyptic")).toBe("Post-Apocalyptic & Dystopia");
+    expect(genreLabel("movies_and_tv", "post-apocalyptic")).toBeNull();
     expect(moodLabel("slow-burn")).toBe("Slow burn");
     expect(moodLabel("nope")).toBeNull();
   });

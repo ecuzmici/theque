@@ -288,6 +288,102 @@ describe("PATCH /api/items/[id] (ADR 0013 field encryption)", () => {
   });
 });
 
+describe("PATCH /api/items/[id] genres and DNF (ADR 0025)", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.FIELD_ENCRYPTION_KEY = TEST_FIELD_ENCRYPTION_KEY;
+    mocks.getSessionUserOrNull.mockReset();
+    mocks.from.mockReset();
+    mocks.updateSpy.mockReset();
+  });
+
+  async function patch(initialRow: Record<string, unknown>, body: Record<string, unknown>) {
+    mocks.getSessionUserOrNull.mockResolvedValue(SESSION_USER);
+    const itemsTable = mocks.makeItemsTable({ initialRow });
+    mocks.from.mockImplementation(() => itemsTable);
+    const { PATCH } = await import("./route");
+    return PATCH(
+      new Request("https://theque.app/api/items/item-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id: "item-1" }) },
+    );
+  }
+
+  const book = {
+    id: "item-1",
+    user_id: "user-1",
+    status: "want",
+    category: "books",
+    note: null,
+    verdict: null,
+    display: null,
+    dnf_at: null,
+    done_at: null,
+    pinned_at: "2026-11-01T00:00:00Z",
+  };
+
+  function sent(): Record<string, unknown> {
+    return mocks.updateSpy.mock.calls[0][0] as Record<string, unknown>;
+  }
+
+  it("sets one or two genres and locks them", async () => {
+    const res = await patch(book, { genre_keys: ["post-apocalyptic", "horror"] });
+    expect(res.status).toBe(200);
+    expect(sent().genre_keys).toEqual(["post-apocalyptic", "horror"]);
+    expect(typeof sent().genres_locked_at).toBe("string");
+  });
+
+  it.each([
+    [["space-opera", "hard-sf", "horror"]],
+    [["scifi"]],
+    [["horror", "horror"]],
+    ["horror"],
+    [[1]],
+  ])("rejects genre_keys %j", async (genre_keys) => {
+    const res = await patch(book, { genre_keys });
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("invalid_genres");
+    expect(mocks.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a book genre for a film", async () => {
+    const res = await patch({ ...book, category: "movies_and_tv" }, { genre_keys: ["space-opera"] });
+    expect(res.status).toBe(400);
+  });
+
+  it("marks a book done and not finished", async () => {
+    const res = await patch(book, { dnf: true });
+    expect(res.status).toBe(200);
+    expect(sent()).toMatchObject({ status: "done", pinned_at: null });
+    expect(typeof sent().dnf_at).toBe("string");
+    expect(typeof sent().done_at).toBe("string");
+  });
+
+  it("keeps the first DNF date of a book that is already DNF", async () => {
+    await patch({ ...book, status: "done", dnf_at: "2026-11-01T00:00:00Z" }, { dnf: true });
+    expect(sent()).not.toHaveProperty("dnf_at");
+  });
+
+  it("clears DNF and keeps the book done", async () => {
+    await patch({ ...book, status: "done", dnf_at: "2026-11-01T00:00:00Z" }, { dnf: false });
+    expect(sent()).toEqual({ dnf_at: null });
+  });
+
+  it("clears DNF when the book leaves done", async () => {
+    await patch({ ...book, status: "done", dnf_at: "2026-11-01T00:00:00Z" }, { status: "want" });
+    expect(sent()).toMatchObject({ status: "want", done_at: null, dnf_at: null });
+  });
+
+  it("rejects a dnf value that is not a boolean", async () => {
+    const res = await patch(book, { dnf: "yes" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("invalid_dnf");
+  });
+});
+
 describe("PATCH /api/items/[id] pins", () => {
   beforeEach(() => {
     vi.resetModules();

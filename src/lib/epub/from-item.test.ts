@@ -206,11 +206,16 @@ describe("epubPatchFromItem", () => {
     expect(epubPatchFromItem(item({ structured: { series: "   ", series_index: 3 } }))).toEqual({});
   });
 
-  it("writes genre labels, then moods, as subjects", () => {
+  it("writes the genre labels as subjects, primary first, and leaves moods out", () => {
     const patch = epubPatchFromItem(
-      item({ genre_keys: ["fantasy", "mystery-crime"], mood_keys: ["cozy", "slow-burn"] }),
+      item({ genre_keys: ["fantasy", "thriller-mystery"], mood_keys: ["cozy", "slow-burn"] }),
     );
-    expect(patch.subjects).toEqual(["Fantasy", "Mystery & Crime", "Mood: Cozy", "Mood: Slow burn"]);
+    expect(patch.subjects).toEqual(["Fantasy", "Thriller & Mystery"]);
+  });
+
+  it("writes two genres at most", () => {
+    const patch = epubPatchFromItem(item({ genre_keys: ["horror", "weird", "literary"] }));
+    expect(patch.subjects).toEqual(["Horror", "Weird & Uncanny"]);
   });
 
   it("ignores unknown keys and a watch-only genre", () => {
@@ -218,7 +223,7 @@ describe("epubPatchFromItem", () => {
     expect(patch.subjects).toEqual(["Horror"]);
   });
 
-  it("omits subjects when the item has no known genre or mood", () => {
+  it("omits subjects when the item has no known genre", () => {
     expect(epubPatchFromItem(item({ genre_keys: [], mood_keys: [] }))).toEqual({});
     expect(epubPatchFromItem(item({ genre_keys: ["nope"], mood_keys: null }))).toEqual({});
   });

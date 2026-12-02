@@ -18,20 +18,30 @@ export const WATCH_GENRES = [
   { key: "family", label: "Family" },
 ] as const;
 
+/**
+ * The book genres (ADR 0025). The list matches the Kindle library: each genre is
+ * one folder on the device. A book carries one or two keys, never more
+ * (`MAX_BOOK_GENRES`). The first key is the primary genre and decides the
+ * folder. `hint` tells the tagger what belongs in the genre.
+ */
 export const BOOK_GENRES = [
-  { key: "fantasy", label: "Fantasy" },
-  { key: "scifi", label: "Sci-Fi" },
-  { key: "mystery-crime", label: "Mystery & Crime" },
-  { key: "thriller", label: "Thriller" },
-  { key: "horror", label: "Horror" },
-  { key: "literary", label: "Literary" },
-  { key: "historical", label: "Historical" },
-  { key: "romance", label: "Romance" },
-  { key: "classics", label: "Classics" },
-  { key: "young-adult", label: "Young Adult" },
-  { key: "nonfiction", label: "Nonfiction" },
-  { key: "memoir-biography", label: "Memoir & Bio" },
+  { key: "space-opera", label: "Space Opera", hint: "adventure, war and politics among the stars: The Expanse, Red Rising, Old Man's War, Hyperion" },
+  { key: "hard-sf", label: "Hard SF", hint: "science-driven problem solving and first contact: The Martian, Project Hail Mary, Rendezvous with Rama, Three-Body" },
+  { key: "post-apocalyptic", label: "Post-Apocalyptic & Dystopia", hint: "collapse, survival, plagues, nuclear war, oppressive future societies: Station Eleven, Swan Song, Wool, Scythe" },
+  { key: "ai-robots", label: "AI & Robots", hint: "artificial minds, androids and robots at the centre: Murderbot, Sea of Rust" },
+  { key: "time-reality", label: "Time & Reality", hint: "time travel, loops, parallel worlds, altered memory: Recursion, Dark Matter, Replay" },
+  { key: "weird", label: "Weird & Uncanny", hint: "strange, surreal, genre-bending fiction: Annihilation, Piranesi, Ubik, The City & The City" },
+  { key: "fantasy", label: "Fantasy", hint: "magic and secondary worlds, epic, dark and progression fantasy: The Way of Kings, The Will of the Many" },
+  { key: "horror", label: "Horror", hint: "fiction built to frighten: supernatural, folk and creature horror" },
+  { key: "thriller-mystery", label: "Thriller & Mystery", hint: "suspense, crime, whodunits and psychological thrillers" },
+  { key: "literary", label: "Literary", hint: "character-driven literary fiction" },
+  { key: "classics", label: "Classics", hint: "older canonical works, roughly before 1980" },
+  { key: "nonfiction", label: "Nonfiction", hint: "history, science, memoir, biography and essays" },
+  { key: "graphic", label: "Graphic & Illustrated", hint: "graphic novels, comics and illustrated narratives" },
 ] as const;
+
+/** A book carries one or two genres. The first is its primary genre. */
+export const MAX_BOOK_GENRES = 2;
 
 export const MOODS = [
   { key: "cozy", label: "Cozy" },

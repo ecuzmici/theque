@@ -2,6 +2,7 @@ import type { ItemCategory } from "@/lib/database.types";
 
 import {
   genreListForCategory,
+  MAX_BOOK_GENRES,
   type BookGenreKey,
   type GenreKey,
   type WatchGenreKey,
@@ -33,47 +34,51 @@ const WATCH_ALIASES: Record<string, WatchGenreKey | WatchGenreKey[]> = {
   kids: "family",
 };
 
+// Book aliases map only labels that name one genre of the list without doubt.
+// "Science fiction" and "Fantasy & science fiction" name no single genre, so
+// they map to nothing and the tagger picks the genre (ADR 0025).
 const BOOK_ALIASES: Record<string, BookGenreKey | BookGenreKey[]> = {
+  "space opera": "space-opera",
+  "military science fiction": "space-opera",
+  "hard science fiction": "hard-sf",
+  "first contact": "hard-sf",
+  "post-apocalyptic": "post-apocalyptic",
+  "post apocalyptic": "post-apocalyptic",
+  apocalyptic: "post-apocalyptic",
+  dystopian: "post-apocalyptic",
+  dystopia: "post-apocalyptic",
+  "artificial intelligence": "ai-robots",
+  robots: "ai-robots",
+  "time travel": "time-reality",
+  "alternate history": "time-reality",
+  "weird fiction": "weird",
+  "new weird": "weird",
   fantasy: "fantasy",
+  "epic fantasy": "fantasy",
+  "high fantasy": "fantasy",
+  "dark fantasy": "fantasy",
   "urban fantasy": "fantasy",
-  magic: "fantasy",
-  dragons: "fantasy",
-  "science fiction": "scifi",
-  "sci-fi": "scifi",
-  space: "scifi",
-  aliens: "scifi",
-  dystopian: "scifi",
-  dystopia: "scifi",
-  "post-apocalyptic": "scifi",
-  "time travel": "scifi",
-  "science fiction & fantasy": ["scifi", "fantasy"],
-  mystery: "mystery-crime",
-  crime: "mystery-crime",
-  murder: "mystery-crime",
-  thriller: "thriller",
-  thrillers: "thriller",
-  conspiracies: "thriller",
   horror: "horror",
+  mystery: "thriller-mystery",
+  crime: "thriller-mystery",
+  thriller: "thriller-mystery",
+  thrillers: "thriller-mystery",
+  suspense: "thriller-mystery",
+  "psychological thriller": "thriller-mystery",
   "literary fiction": "literary",
-  literature: "literary",
-  "world literature": "literary",
-  contemporary: "literary",
-  "magical realism": "literary",
-  "historical fiction": "historical",
-  romance: "romance",
   classics: "classics",
-  "young adult": "young-adult",
   nonfiction: "nonfiction",
+  "non-fiction": "nonfiction",
   history: "nonfiction",
   science: "nonfiction",
+  memoir: "nonfiction",
+  biography: "nonfiction",
+  "biography & autobiography": "nonfiction",
   essays: "nonfiction",
-  philosophy: "nonfiction",
-  religion: "nonfiction",
-  "social science": "nonfiction",
-  medical: "nonfiction",
-  memoir: "memoir-biography",
-  biography: "memoir-biography",
-  "biography & autobiography": "memoir-biography",
+  "graphic novels": "graphic",
+  "graphic novel": "graphic",
+  comics: "graphic",
+  "comics & graphic novels": "graphic",
 };
 
 function normalize(label: string): string {
@@ -105,7 +110,8 @@ export function deriveGenreKeys(
     }
   }
 
-  return genreListForCategory(category)
+  const keys = genreListForCategory(category)
     .map((g) => g.key)
     .filter((key) => found.has(key));
+  return category === "books" ? keys.slice(0, MAX_BOOK_GENRES) : keys;
 }

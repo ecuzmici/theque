@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookFileField } from "@/components/items/BookFileField";
 import { ItemAiReviewDialog } from "@/components/items/ItemAiReviewDialog";
 import { ItemEditSheet } from "@/components/items/ItemEditSheet";
+import { BookGenrePicker } from "@/components/items/BookGenrePicker";
 import { ItemRatingCard } from "@/components/items/ItemRatingCard";
 import { RelatedItemsStrip } from "@/components/items/RelatedItemsStrip";
 import { StructuredFields } from "@/components/items/StructuredFields";
@@ -370,11 +371,22 @@ export function ItemDetail({
             className="mt-6 w-full max-w-md"
             verb={verb}
             isDone={isDone}
+            isDnf={isDone && item.dnf_at != null}
+            canDnf={item.category === "books"}
             rating={item.rating_personal}
             verdict={item.verdict}
             doneAt={item.done_at}
             onSave={async (patch) => (await syncPatch(patch)) != null}
           />
+
+          {item.category === "books" ? (
+            <BookGenrePicker
+              className="mt-3 w-full max-w-md"
+              genreKeys={item.genre_keys ?? []}
+              locked={item.genres_locked_at != null}
+              onSave={async (patch) => (await syncPatch(patch)) != null}
+            />
+          ) : null}
 
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button

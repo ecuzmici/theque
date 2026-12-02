@@ -227,7 +227,7 @@ describe("POST /api/items/[id]/file", () => {
 
   it("sends a plain EPUB with a .epub name to the kindle folder for a kindle user", async () => {
     vi.stubEnv("BOOK_FILE_KINDLE_USER_IDS", SESSION_USER.id);
-    useRow({ row: { ...ROW, genre_keys: ["scifi"], mood_keys: ["tense"] } });
+    useRow({ row: { ...ROW, genre_keys: ["hard-sf"], mood_keys: ["tense"] } });
     const { POST } = await loadRoute();
 
     const res = await POST(uploadRequest(fileForm(await buildEpub())), params);
@@ -240,7 +240,7 @@ describe("POST /api/items/[id]/file", () => {
     const zip = await JSZip.loadAsync(upload.bytes);
     const chapter = await zip.file("OEBPS/ch1.xhtml")?.async("string");
     expect(chapter ?? "").not.toContain("koboSpan");
-    expect((await readEpubMetadata(upload.bytes)).subjects).toEqual(["Sci-Fi", "Mood: Tense"]);
+    expect((await readEpubMetadata(upload.bytes)).subjects).toEqual(["Hard SF"]);
   });
 
   it("answers drive_not_configured for a kindle user without the kindle folder", async () => {

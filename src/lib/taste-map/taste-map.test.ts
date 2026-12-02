@@ -56,8 +56,8 @@ describe("tagStats", () => {
   });
 
   it("sorts by count, largest first", () => {
-    const stats = tagStats([item({ genres: ["scifi"] }), item({ genres: ["scifi", "literary"] })]);
-    expect(stats.map((s) => s.key)).toEqual(["scifi", "literary"]);
+    const stats = tagStats([item({ genres: ["hard-sf"] }), item({ genres: ["hard-sf", "literary"] })]);
+    expect(stats.map((s) => s.key)).toEqual(["hard-sf", "literary"]);
   });
 });
 

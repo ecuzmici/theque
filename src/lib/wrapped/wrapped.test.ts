@@ -214,11 +214,11 @@ describe("computeWrapped", () => {
 
   it("names the top genre and mood only when two or more finishes share it", () => {
     const items = [
-      item({ genres: ["scifi"], moods: ["tense"] }),
-      item({ genres: ["scifi", "fantasy"], moods: ["cozy"] }),
+      item({ genres: ["space-opera"], moods: ["tense"] }),
+      item({ genres: ["space-opera", "fantasy"], moods: ["cozy"] }),
     ];
     expect(computeWrapped(items, 2026, { now }).taste).toEqual({
-      genre: { key: "scifi", label: "Sci-Fi", count: 2 },
+      genre: { key: "space-opera", label: "Space Opera", count: 2 },
       mood: null,
     });
   });
@@ -261,8 +261,8 @@ describe("planSlides", () => {
 
   it("shows every slide for a full year", () => {
     const items = [
-      item({ authors: ["A"], pages: 300, rating: 5, genres: ["scifi"], color: "#c02020", doneAt: "2026-01-02T00:00:00Z" }),
-      item({ authors: ["A"], pages: 500, verdict: "Great.", rating: 5, genres: ["scifi"], color: "#2050c0" }),
+      item({ authors: ["A"], pages: 300, rating: 5, genres: ["space-opera"], color: "#c02020", doneAt: "2026-01-02T00:00:00Z" }),
+      item({ authors: ["A"], pages: 500, verdict: "Great.", rating: 5, genres: ["space-opera"], color: "#2050c0" }),
       item({ category: "movies_and_tv", runtime: 120, color: "#20c050", doneAt: "2026-05-02T00:00:00Z" }),
     ];
     expect(planSlides(computeWrapped(items, 2026, { now }))).toEqual([

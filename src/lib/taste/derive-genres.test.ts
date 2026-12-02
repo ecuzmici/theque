@@ -60,65 +60,59 @@ describe("deriveGenreKeys: movies_and_tv", () => {
   });
 });
 
-describe("deriveGenreKeys: books", () => {
+describe("deriveGenreKeys: books (ADR 0025)", () => {
   const cases: [string, string[]][] = [
     ["Fantasy", ["fantasy"]],
     ["Urban Fantasy", ["fantasy"]],
-    ["Magic", ["fantasy"]],
-    ["dragons", ["fantasy"]],
-    ["Science Fiction", ["scifi"]],
-    ["Sci-fi", ["scifi"]],
-    ["Space", ["scifi"]],
-    ["Aliens", ["scifi"]],
-    ["Dystopian", ["scifi"]],
-    ["Dystopia", ["scifi"]],
-    ["Post-Apocalyptic", ["scifi"]],
-    ["Time Travel", ["scifi"]],
-    ["Mystery", ["mystery-crime"]],
-    ["Crime", ["mystery-crime"]],
-    ["Murder", ["mystery-crime"]],
-    ["Thriller", ["thriller"]],
-    ["Thrillers", ["thriller"]],
-    ["Conspiracies", ["thriller"]],
+    ["Epic Fantasy", ["fantasy"]],
+    ["Space Opera", ["space-opera"]],
+    ["Military Science Fiction", ["space-opera"]],
+    ["Hard Science Fiction", ["hard-sf"]],
+    ["First Contact", ["hard-sf"]],
+    ["Dystopian", ["post-apocalyptic"]],
+    ["Dystopia", ["post-apocalyptic"]],
+    ["Post-Apocalyptic", ["post-apocalyptic"]],
+    ["Apocalyptic", ["post-apocalyptic"]],
+    ["Artificial Intelligence", ["ai-robots"]],
+    ["Robots", ["ai-robots"]],
+    ["Time Travel", ["time-reality"]],
+    ["Alternate History", ["time-reality"]],
+    ["Weird Fiction", ["weird"]],
+    ["New Weird", ["weird"]],
     ["Horror", ["horror"]],
+    ["Mystery", ["thriller-mystery"]],
+    ["Crime", ["thriller-mystery"]],
+    ["Thriller", ["thriller-mystery"]],
+    ["Thrillers", ["thriller-mystery"]],
+    ["Suspense", ["thriller-mystery"]],
     ["Literary Fiction", ["literary"]],
-    ["Literature", ["literary"]],
-    ["World Literature", ["literary"]],
-    ["Contemporary", ["literary"]],
-    ["Magical Realism", ["literary"]],
-    ["Historical Fiction", ["historical"]],
-    ["Romance", ["romance"]],
     ["Classics", ["classics"]],
-    ["Young Adult", ["young-adult"]],
     ["Nonfiction", ["nonfiction"]],
+    ["Non-fiction", ["nonfiction"]],
     ["History", ["nonfiction"]],
     ["Science", ["nonfiction"]],
+    ["Memoir", ["nonfiction"]],
+    ["Biography", ["nonfiction"]],
     ["Essays", ["nonfiction"]],
-    ["Philosophy", ["nonfiction"]],
-    ["Religion", ["nonfiction"]],
-    ["social science", ["nonfiction"]],
-    ["Medical", ["nonfiction"]],
-    ["Memoir", ["memoir-biography"]],
-    ["Biography", ["memoir-biography"]],
-    ["Biography & Autobiography", ["memoir-biography"]],
-    ["Science Fiction & Fantasy", ["fantasy", "scifi"]],
+    ["Graphic Novels", ["graphic"]],
+    ["Comics", ["graphic"]],
   ];
 
   it.each(cases)("maps %s to %j", (label, keys) => {
     expect(deriveGenreKeys("books", [label])).toEqual(keys);
   });
 
-  it("maps the unmapped labels to nothing", () => {
+  it("maps labels that name no single genre to nothing, so the tagger picks", () => {
     expect(
       deriveGenreKeys("books", [
+        "Science Fiction",
+        "Sci-fi",
+        "Science Fiction & Fantasy",
         "Fiction",
         "Novels",
-        "adult",
-        "Electronic books",
-        "LGBTQ",
-        "Queer",
+        "Young Adult",
+        "Romance",
         "Adventure",
-        "War",
         "Humor",
       ]),
     ).toEqual([]);
@@ -126,22 +120,19 @@ describe("deriveGenreKeys: books", () => {
 
   it("splits a label on ' / ' and matches each part", () => {
     expect(deriveGenreKeys("books", ["Fiction / Fantasy / Epic"])).toEqual(["fantasy"]);
-    expect(deriveGenreKeys("books", ["Fiction / Science Fiction / Dystopian"])).toEqual(["scifi"]);
-    expect(deriveGenreKeys("books", ["Fiction / Mystery / Thriller"])).toEqual([
-      "mystery-crime",
-      "thriller",
-    ]);
+    expect(deriveGenreKeys("books", ["Fiction / Science Fiction / Dystopian"])).toEqual(["post-apocalyptic"]);
+    expect(deriveGenreKeys("books", ["Fiction / Mystery / Thriller"])).toEqual(["thriller-mystery"]);
   });
 
   it("ignores case and surrounding spaces", () => {
-    expect(deriveGenreKeys("books", ["  DYSTOPIAN "])).toEqual(["scifi"]);
+    expect(deriveGenreKeys("books", ["  DYSTOPIAN "])).toEqual(["post-apocalyptic"]);
     expect(deriveGenreKeys("books", ["fiction /  fantasy "])).toEqual(["fantasy"]);
   });
 
-  it("removes duplicates and follows the list order", () => {
-    expect(deriveGenreKeys("books", ["Dystopia", "Dystopian", "Space", "Fantasy"])).toEqual([
-      "fantasy",
-      "scifi",
+  it("follows the list order and keeps two keys at most", () => {
+    expect(deriveGenreKeys("books", ["Horror", "Dystopia", "Space Opera", "Fantasy"])).toEqual([
+      "space-opera",
+      "post-apocalyptic",
     ]);
   });
 

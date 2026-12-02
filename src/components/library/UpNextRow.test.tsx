@@ -100,13 +100,18 @@ describe("UpNextRow", () => {
   });
 
   it("shows a forgotten tile when an old wanted item exists", async () => {
-    shelves.forgotten = [item("old", { created_at: "2020-01-01T00:00:00.000Z" })];
+    // Two forgotten items: the daily Tonight pick can take one of them, and the
+    // forgotten slot then takes the other, whatever the day.
+    shelves.forgotten = [
+      item("old", { created_at: "2020-01-01T00:00:00.000Z" }),
+      item("older", { created_at: "2019-06-01T00:00:00.000Z" }),
+    ];
     shelves.books = [item("b1"), item("b2")];
     shelves.watch = [item("w1", { category: "movies_and_tv" }), item("w2", { category: "movies_and_tv" })];
     await render();
     expect(eyebrows()).toHaveLength(4);
     expect(eyebrows()[1]).toMatch(/mo waiting$/);
-    expect(container?.textContent).toContain("Title old");
+    expect(container?.textContent).toMatch(/Title old/);
   });
 
   it("shows the Made for you tile only when recommendations are enabled", async () => {

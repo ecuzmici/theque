@@ -11,6 +11,7 @@ import { deleteItemFiles } from "@/lib/items/delete-item-files";
 import { PINS_PER_CATEGORY } from "@/lib/items/pins";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { genreListForCategory, MAX_BOOK_GENRES } from "@/lib/taste/taste-lists";
 
 // Only non-null, non-empty strings are ciphertext candidates — mirrors
 // `decryptField`'s passthrough for `null`/`""` (never store `enc.` of an
@@ -163,11 +164,45 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     patch.verdict = encryptIfPresent(body.verdict === null ? null : body.verdict);
   }
 
+  // `dnf: true` marks a book done but not finished; `dnf: false` keeps it done
+  // and clears the mark (ADR 0025).
+  if (body.dnf !== undefined) {
+    if (typeof body.dnf !== "boolean") {
+      return Response.json({ code: "invalid_dnf" }, { status: 400 });
+    }
+    if (body.dnf) {
+      patch.status = "done";
+      if (!row.dnf_at) patch.dnf_at = new Date().toISOString();
+    } else {
+      patch.dnf_at = null;
+    }
+  }
+
+  // Genre keys the user picks replace the tagger keys and lock them, so a later
+  // enrichment keeps them (ADR 0025).
+  if (body.genre_keys !== undefined) {
+    const category = patch.category !== undefined ? patch.category : row.category;
+    const allowed = new Set<string>(genreListForCategory(category).map((g) => g.key));
+    const max = category === "books" ? MAX_BOOK_GENRES : allowed.size;
+    const keys = Array.isArray(body.genre_keys) ? body.genre_keys : null;
+    if (
+      !keys ||
+      keys.length > max ||
+      new Set(keys).size !== keys.length ||
+      !keys.every((key) => typeof key === "string" && allowed.has(key))
+    ) {
+      return Response.json({ code: "invalid_genres" }, { status: 400 });
+    }
+    patch.genre_keys = keys as string[];
+    patch.genres_locked_at = new Date().toISOString();
+  }
+
   if (patch.status && patch.status !== row.status) {
     if (patch.status === "done") {
       patch.done_at = new Date().toISOString();
     } else if (row.status === "done") {
       patch.done_at = null;
+      patch.dnf_at = null;
     }
   }
 

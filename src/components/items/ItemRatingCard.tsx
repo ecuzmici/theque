@@ -14,6 +14,8 @@ export type RatingCardPatch = {
   status?: "done";
   rating_personal?: number | null;
   verdict?: string | null;
+  /** Mark a book done but not finished, or clear the mark (ADR 0025). */
+  dnf?: boolean;
 };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -30,6 +32,8 @@ function capitalize(text: string): string {
 export function ItemRatingCard({
   verb,
   isDone,
+  isDnf = false,
+  canDnf = false,
   rating,
   verdict,
   doneAt,
@@ -39,6 +43,10 @@ export function ItemRatingCard({
   /** Category done verb from `doneVerb()`: "read", "watched", … */
   verb: string;
   isDone: boolean;
+  /** The item is done but the user did not finish it. */
+  isDnf?: boolean;
+  /** Offer "Didn't finish". Books only. */
+  canDnf?: boolean;
   rating: number | null;
   verdict: string | null;
   doneAt: string | null;
@@ -81,6 +89,15 @@ export function ItemRatingCard({
     if (!ok) setRatingError(true);
   }
 
+  async function setDnf(next: boolean) {
+    if (busy) return;
+    setPendingRating(rating);
+    setRatingError(false);
+    const ok = await onSave({ dnf: next });
+    setPendingRating(undefined);
+    if (!ok) setRatingError(true);
+  }
+
   async function saveVerdict() {
     const text = draft.trim();
     if (text === savedVerdictRef.current) return;
@@ -100,7 +117,13 @@ export function ItemRatingCard({
 
   const verdictDirty = draft.trim() !== savedVerdict;
   const doneDate = doneAt ? formatDateMedium(doneAt) : null;
-  const heading = isDone ? (verb === "done" ? "Done" : `You ${verb} it`) : `${capitalize(verb)} it?`;
+  const heading = isDone
+    ? isDnf
+      ? "You didn't finish it"
+      : verb === "done"
+        ? "Done"
+        : `You ${verb} it`
+    : `${capitalize(verb)} it?`;
   const hint = isDone
     ? doneDate
     : verb === "done"
@@ -176,6 +199,18 @@ export function ItemRatingCard({
             onBlur={() => void saveVerdict()}
           />
           <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground not-empty:mt-1.5 not-empty:min-h-8">
+            {canDnf ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="mr-auto px-0 text-muted-foreground"
+                disabled={busy}
+                onClick={() => void setDnf(!isDnf)}
+              >
+                {isDnf ? "Finished it after all" : "Didn't finish it"}
+              </Button>
+            ) : null}
             {verdictState === "saving" ? <span>Saving…</span> : null}
             {verdictState === "saved" && !verdictDirty ? <span>Saved</span> : null}
             {verdictState === "error" ? (
@@ -191,7 +226,7 @@ export function ItemRatingCard({
           </div>
         </div>
       ) : (
-        <div className="mt-1 flex justify-center sm:justify-start">
+        <div className="mt-1 flex flex-wrap justify-center gap-x-4 sm:justify-start">
           <Button
             type="button"
             variant="link"
@@ -202,6 +237,18 @@ export function ItemRatingCard({
           >
             {verb === "done" ? "Mark done without a rating" : `Mark ${verb} without a rating`}
           </Button>
+          {canDnf ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="px-0 text-muted-foreground"
+              disabled={busy}
+              onClick={() => void setDnf(true)}
+            >
+              Didn&apos;t finish
+            </Button>
+          ) : null}
         </div>
       )}
     </section>

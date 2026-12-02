@@ -2,6 +2,7 @@ import "server-only";
 
 import { lookupCaptureTokenUser } from "@/lib/auth/capture-token";
 import { OPDS_BOOK_COLUMNS, type OpdsBookRow, parseBasicAuthPassword } from "@/lib/opds/feed";
+import { SYNC_BOOK_COLUMNS, type SyncBookRow } from "@/lib/opds/sync";
 import { rateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -71,4 +72,22 @@ export async function loadOpdsBooks(userId: string): Promise<OpdsBookRow[]> {
 /** The origin for absolute links, from the request the reader sent. */
 export function requestOrigin(req: Request): string {
   return new URL(req.url).origin;
+}
+
+/**
+ * Every book of the user, with or without a file, for the sync manifest. The
+ * service role skips RLS, so the user filter is required.
+ */
+export async function loadSyncBooks(userId: string): Promise<SyncBookRow[]> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("items")
+    .select(SYNC_BOOK_COLUMNS)
+    .eq("user_id", userId)
+    .eq("category", "books")
+    .neq("status", "dismissed")
+    .limit(5000);
+
+  if (error) throw new Error(`sync_load_failed: ${error.message}`);
+  return (data ?? []) as SyncBookRow[];
 }
