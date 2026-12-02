@@ -12,6 +12,16 @@ The KOReader plugin `koreader/theque.koplugin` makes the Kindle library match th
 | `.theque-removed/` | Books that left theque. Delete them by hand when you are sure. |
 | `Not in theque/` | Book files in the home folder that theque does not know. Add them to theque or delete them. |
 
+## Launcher layout
+
+The plugin sets the layout once (it keeps `launcher_version` in its settings, so changes you make by hand afterwards stay):
+
+- **Home**: Currently reading, an **Up next** cover row (a SimpleUI Featured Collection, `coll_row_theque`), the collection tiles.
+- **Nav bar**: Home, Library, Collections, History, Stats. Settings is in the quick settings bar.
+- **Library**: 4 × 4 covers, so the genre folders fit on one page. Sorted by series: series books in reading order, then the other books by title. Amazon's `Downloads` folder is hidden.
+
+Series come from `structured.series` and `structured.series_index` in theque.
+
 ## When it syncs
 
 - when the device connects to WiFi,
