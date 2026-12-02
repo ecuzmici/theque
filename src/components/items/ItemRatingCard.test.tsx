@@ -170,4 +170,28 @@ describe("ItemRatingCard", () => {
 
     expect(onSave).toHaveBeenCalledWith({ verdict: null });
   });
+
+  it("offers Didn't finish for a book only", async () => {
+    await render(props({ verb: "read" }));
+    expect(buttonByText("Didn't finish")).toBeUndefined();
+
+    const onSave = vi.fn<(patch: RatingCardPatch) => Promise<boolean>>(async () => true);
+    await render(props({ verb: "read", canDnf: true, onSave }));
+    await act(async () => {
+      buttonByText("Didn't finish")!.click();
+    });
+    expect(onSave).toHaveBeenCalledWith({ dnf: true });
+  });
+
+  it("shows a DNF book and lets the user undo the mark", async () => {
+    const onSave = vi.fn<(patch: RatingCardPatch) => Promise<boolean>>(async () => true);
+    await render(
+      props({ verb: "read", canDnf: true, isDone: true, isDnf: true, doneAt: "2026-11-01T12:00:00.000Z", onSave }),
+    );
+    expect(document.body.textContent).toContain("You didn't finish it");
+    await act(async () => {
+      buttonByText("Finished it after all")!.click();
+    });
+    expect(onSave).toHaveBeenCalledWith({ dnf: false });
+  });
 });

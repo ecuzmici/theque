@@ -61,8 +61,8 @@ describe("GET /api/items/taste-facets (ADR 0020)", () => {
 
   it("counts genres and moods, sorts by count then list order, and drops zero counts", async () => {
     const query = makeQuery([
-      { genre_keys: ["scifi", "fantasy"], mood_keys: ["epic"] },
-      { genre_keys: ["scifi"], mood_keys: ["epic", "dark"] },
+      { genre_keys: ["hard-sf", "fantasy"], mood_keys: ["epic"] },
+      { genre_keys: ["hard-sf"], mood_keys: ["epic", "dark"] },
       { genre_keys: ["horror"], mood_keys: [] },
       { genre_keys: ["fantasy"], mood_keys: ["cozy"] },
       { genre_keys: [], mood_keys: [] },
@@ -73,8 +73,8 @@ describe("GET /api/items/taste-facets (ADR 0020)", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       genres: [
+        { key: "hard-sf", label: "Hard SF", count: 2 },
         { key: "fantasy", label: "Fantasy", count: 2 },
-        { key: "scifi", label: "Sci-Fi", count: 2 },
         { key: "horror", label: "Horror", count: 1 },
       ],
       moods: [
@@ -83,7 +83,7 @@ describe("GET /api/items/taste-facets (ADR 0020)", () => {
         { key: "dark", label: "Dark", count: 1 },
       ],
       pairs: {
-        scifi: { epic: 2, dark: 1 },
+        "hard-sf": { epic: 2, dark: 1 },
         fantasy: { epic: 1, cozy: 1 },
       },
     });

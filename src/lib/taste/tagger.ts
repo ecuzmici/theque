@@ -9,7 +9,7 @@ import {
 } from "@/lib/enrichment/llm/llm-config";
 
 import { deriveGenreKeys } from "./derive-genres";
-import { BOOK_GENRES, MOODS, type BookGenreKey, type MoodKey } from "./taste-lists";
+import { BOOK_GENRES, MAX_BOOK_GENRES, MOODS, type BookGenreKey, type MoodKey } from "./taste-lists";
 
 // The tagging call (ADR 0020, decision 5). One call tags up to 10 items.
 // The call never sends `note` or `verdict`. Both are private (ADR 0013).
@@ -109,7 +109,7 @@ export const TAGGER_RESPONSE_SCHEMA = {
           genre_keys: {
             type: "array",
             items: { type: "string", enum: BOOK_GENRE_KEYS },
-            maxItems: MAX_KEYS,
+            maxItems: MAX_BOOK_GENRES,
           },
         },
         required: ["id", "mood_keys", "genre_keys"],
@@ -144,7 +144,7 @@ function clip(text: string, max: number): string {
 
 export function buildTaggerPrompt(items: TaggerInput[]): string {
   const moods = MOODS.map((m) => `- ${m.key}: ${MOOD_DEFINITIONS[m.key]}`).join("\n");
-  const genres = BOOK_GENRES.map((g) => g.key).join(", ");
+  const genres = BOOK_GENRES.map((g) => `- ${g.key}: ${g.label} (${g.hint})`).join("\n");
   const lines = items.map((item) =>
     JSON.stringify({
       id: item.id,
@@ -163,8 +163,10 @@ export function buildTaggerPrompt(items: TaggerInput[]): string {
     `Moods (pick 0 to ${MAX_KEYS} per item, only when they clearly fit; the first is the strongest):`,
     moods,
     "",
-    `Genre keys for books (${genres}):`,
-    `- When pick_genre_keys is true, pick 1 to ${MAX_KEYS} genre keys.`,
+    "Genre keys for books:",
+    genres,
+    `- When pick_genre_keys is true, pick 1 or ${MAX_BOOK_GENRES} genre keys. The first is the primary genre: where a reader would shelve the book.`,
+    "- Pick a second key only when the book truly belongs to both genres.",
     "- When pick_genre_keys is false, return an empty genre_keys array.",
     "",
     "Rules:",
@@ -177,13 +179,13 @@ export function buildTaggerPrompt(items: TaggerInput[]): string {
   ].join("\n");
 }
 
-function pickKeys<K extends string>(raw: unknown, allowed: ReadonlySet<string>): K[] {
+function pickKeys<K extends string>(raw: unknown, allowed: ReadonlySet<string>, max = MAX_KEYS): K[] {
   if (!Array.isArray(raw)) return [];
   const out: K[] = [];
   for (const value of raw) {
     if (typeof value !== "string" || !allowed.has(value) || out.includes(value as K)) continue;
     out.push(value as K);
-    if (out.length >= MAX_KEYS) break;
+    if (out.length >= max) break;
   }
   return out;
 }
@@ -213,7 +215,7 @@ export function parseTaggerOutput(data: unknown, items: TaggerInput[]): TaggerRe
       id,
       mood_keys: pickKeys<MoodKey>(record.mood_keys, ALLOWED_MOODS),
       genre_keys: needsLlmGenres(item)
-        ? pickKeys<BookGenreKey>(record.genre_keys, ALLOWED_BOOK_GENRES)
+        ? pickKeys<BookGenreKey>(record.genre_keys, ALLOWED_BOOK_GENRES, MAX_BOOK_GENRES)
         : [],
     });
   }

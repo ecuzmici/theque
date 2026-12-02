@@ -440,7 +440,8 @@ export async function enrichItem(itemId: string): Promise<EnrichOutcome> {
         status:
           row.status === "inbox" && mergedCategorySource !== "manual" ? nextStatus : row.status,
         structured: mergedStructured as Json,
-        ...(derivedGenreKeys.length > 0 ? { genre_keys: derivedGenreKeys } : {}),
+        // Genre keys the user set are locked (ADR 0025). Enrichment keeps them.
+        ...(derivedGenreKeys.length > 0 && !row.genres_locked_at ? { genre_keys: derivedGenreKeys } : {}),
         raw_metadata: mergedRawMetadata as Json,
         display: display as Json,
         processing_status: "ready",
@@ -457,7 +458,11 @@ export async function enrichItem(itemId: string): Promise<EnrichOutcome> {
         title,
         description: mergedDescription,
         structured: mergedStructured,
-        genreKeys: derivedGenreKeys.length > 0 ? derivedGenreKeys : (row.genre_keys ?? []),
+        genreKeys: row.genres_locked_at
+          ? (row.genre_keys ?? [])
+          : derivedGenreKeys.length > 0
+            ? derivedGenreKeys
+            : (row.genre_keys ?? []),
       });
     }
 

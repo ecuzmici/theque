@@ -73,6 +73,8 @@ export type Database = {
           genre_keys: string[];
           mood_keys: string[];
           taste_tagged_at: string | null;
+          dnf_at: string | null;
+          genres_locked_at: string | null;
           file_drive_id: string | null;
           file_name: string | null;
           file_bytes: number | null;
@@ -118,6 +120,8 @@ export type Database = {
           genre_keys?: string[];
           mood_keys?: string[];
           taste_tagged_at?: string | null;
+          dnf_at?: string | null;
+          genres_locked_at?: string | null;
           file_drive_id?: string | null;
           file_name?: string | null;
           file_bytes?: number | null;
@@ -162,6 +166,8 @@ export type Database = {
           genre_keys?: string[];
           mood_keys?: string[];
           taste_tagged_at?: string | null;
+          dnf_at?: string | null;
+          genres_locked_at?: string | null;
           file_drive_id?: string | null;
           file_name?: string | null;
           file_bytes?: number | null;

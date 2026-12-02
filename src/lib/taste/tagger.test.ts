@@ -115,14 +115,14 @@ describe("parseTaggerOutput", () => {
           {
             id: "b1",
             mood_keys: ["eerie", "bogus", "dark", "eerie", "tense", "epic"],
-            genre_keys: ["fantasy", "nope", "literary", "scifi", "horror"],
+            genre_keys: ["fantasy", "nope", "literary", "hard-sf", "horror"],
           },
         ],
       },
       [book()],
     );
     expect(out).toEqual([
-      { id: "b1", mood_keys: ["eerie", "dark", "tense"], genre_keys: ["fantasy", "literary", "scifi"] },
+      { id: "b1", mood_keys: ["eerie", "dark", "tense"], genre_keys: ["fantasy", "literary"] },
     ]);
   });
 

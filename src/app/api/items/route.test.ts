@@ -358,9 +358,9 @@ describe("GET /api/items genre and mood filters (ADR 0020)", () => {
   }
 
   it("filters a shelf by genre and mood with array containment", async () => {
-    const { res, shelfQuery } = await get("shelf=books&genre=scifi&mood=eerie", [makeLibraryRow()]);
+    const { res, shelfQuery } = await get("shelf=books&genre=hard-sf&mood=eerie", [makeLibraryRow()]);
     expect(res.status).toBe(200);
-    expect(shelfQuery.contains).toHaveBeenCalledWith("genre_keys", ["scifi"]);
+    expect(shelfQuery.contains).toHaveBeenCalledWith("genre_keys", ["hard-sf"]);
     expect(shelfQuery.contains).toHaveBeenCalledWith("mood_keys", ["eerie"]);
   });
 
@@ -400,10 +400,10 @@ describe("GET /api/items genre and mood filters (ADR 0020)", () => {
   });
 
   it("filters the search path by genre and mood", async () => {
-    const { res, listQuery } = await get("q=dune&category=books&genre=scifi&mood=epic");
+    const { res, listQuery } = await get("q=dune&category=books&genre=hard-sf&mood=epic");
     expect(res.status).toBe(200);
     expect(listQuery.textSearch).toHaveBeenCalled();
-    expect(listQuery.contains).toHaveBeenCalledWith("genre_keys", ["scifi"]);
+    expect(listQuery.contains).toHaveBeenCalledWith("genre_keys", ["hard-sf"]);
     expect(listQuery.contains).toHaveBeenCalledWith("mood_keys", ["epic"]);
   });
 

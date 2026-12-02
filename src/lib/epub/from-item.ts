@@ -1,5 +1,5 @@
 import type { EpubMetadataPatch } from "@/lib/epub/metadata";
-import { genreLabel, moodLabel } from "@/lib/taste/taste-lists";
+import { genreLabel, MAX_BOOK_GENRES } from "@/lib/taste/taste-lists";
 
 const MAX_CREATORS = 5;
 
@@ -13,18 +13,16 @@ export type BookItemFields = {
 };
 
 /**
- * The genre labels, then each mood as `Mood: <Label>`. KOReader and calibre
- * show these as tags. An unknown key drops out.
+ * The genre labels, primary genre first. KOReader and calibre show these as
+ * tags. Moods stay in theque: on the device they buried the genres among ten
+ * mood tags (ADR 0025). An unknown key drops out.
  */
 function subjectsFromTaste(item: BookItemFields): string[] {
   const out: string[] = [];
-  const add = (value: string | null) => {
-    if (value && !out.includes(value)) out.push(value);
-  };
-  for (const key of item.genre_keys ?? []) add(genreLabel("books", key));
-  for (const key of item.mood_keys ?? []) {
-    const label = moodLabel(key);
-    add(label ? `Mood: ${label}` : null);
+  for (const key of item.genre_keys ?? []) {
+    const label = genreLabel("books", key);
+    if (label && !out.includes(label)) out.push(label);
+    if (out.length >= MAX_BOOK_GENRES) break;
   }
   return out;
 }

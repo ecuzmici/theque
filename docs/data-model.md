@@ -95,6 +95,9 @@ Central entity. One row per saved URL per user (deduped by fingerprint).
 | `file_bytes` | `integer` | Greater than 0 |
 | `file_sha256` | `text` | 64 hex characters |
 | `file_uploaded_at` | `timestamptz` | |
+| `genre_keys` | `text[]` | Genre keys of the category list. A book has one or two; the first is the primary genre (ADR 0025) |
+| `genres_locked_at` | `timestamptz` | Set when the user picks the genres. Enrichment and the tagger then keep them |
+| `dnf_at` | `timestamptz` | A done book the user did not finish. Only on a `done` row (check constraint) |
 
 The five `file_*` columns are all set or all null (check constraint). Only the accounts in
 `BOOK_FILE_USER_IDS` can use them (`src/lib/book-file-access.ts`).

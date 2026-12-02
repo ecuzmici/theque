@@ -57,6 +57,8 @@ async function run() {
   const { data, error } = await admin
     .from("items")
     .select("id, category, title, description, structured, genre_keys, mood_keys, taste_tagged_at")
+    // Genre keys the user set are locked (ADR 0025).
+    .is("genres_locked_at", null)
     .in("category", [...BACKFILL_CATEGORIES])
     .order("created_at", { ascending: false })
     .limit(args.limit ?? 1000);

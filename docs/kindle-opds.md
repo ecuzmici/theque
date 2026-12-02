@@ -56,30 +56,7 @@ Upload an EPUB on the item page, or run `npm run book:attach`. A book file that 
 
 ## 5. Install the sync plugin
 
-The plugin `koreader/theque.koplugin` downloads new books without a tap. It reads `https://theque.app/opds/new` at these times:
-
-- when the device connects to WiFi,
-- when the device wakes up and WiFi is on,
-- every 15 minutes while the device is awake and online,
-- when you tap **theque: check for new books** in the tools menu.
-
-A sleeping Kindle has no WiFi, so no server can push a book to it. A new book arrives some seconds after the device wakes up.
-
-1. Connect the Kindle by USB. Close KOReader.
-2. Copy `koreader/theque.koplugin` to `koreader/plugins/` on the device.
-3. Make `koreader/settings/theque.lua` on the device:
-
-```lua
-return {
-    ["feed_url"] = "https://theque.app/opds/new",
-    ["username"] = "emil",
-    ["password"] = "bmly_...",
-}
-```
-
-The plugin keeps the links of known books in `known` in the same file. On the first run, the file has no `known` list. The plugin then marks every book in the feed as known and downloads nothing, so it does not copy the library a second time. The plugin writes each new book to the KOReader home folder as `Author - Title.epub`.
-
-Do not turn on **Sync catalog** in the OPDS plugin as well. The two would download the same books.
+The plugin `koreader/theque.koplugin` keeps the whole library in step with theque: genre folders, the Up next, Finished and DNF collections, tags, new books and removed books. See `docs/kindle-sync.md`.
 
 ## Catalog URLs
 
@@ -102,7 +79,7 @@ The sync catalog never filters by shelf, mood or genre. KOReader reads it from t
 
 - Auth is HTTP Basic. The password is a capture token (`bmly_…`). A missing or bad token gets a 401.
 - The catalog shows only the books of the token owner. It shows only books that have a file. It never shows a dismissed book.
-- A download writes the current item data into the EPUB: title, authors, description, series, genres and moods. Each genre becomes a `dc:subject`, for example `Fantasy`. Each mood becomes `Mood: <Label>`, for example `Mood: Cozy`. Thus a book gets new tags without a new upload.
+- A download writes the current item data into the EPUB: title, authors, description, series, genres and moods. Each genre (one or two) becomes a `dc:subject`, for example `Fantasy`. Moods stay in theque (ADR 0025).
 - A KEPUB file (a Kobo user) goes out as stored.
 - The file route sends the body in chunks of 256 KB, because Vercel limits a response that is not streamed to 4.5 MB.
 - The catalog has a rate limit per user.
