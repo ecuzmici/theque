@@ -315,36 +315,93 @@ local function rebuildCollections(manifest, paths)
     ReadCollection:write()
 end
 
---- Apply the launcher layout once: collections in the nav bar and on Home.
-local LAUNCHER_VERSION = 1
+--- The launcher layout (ADR 0025, docs/kindle-sync.md). Each step runs once:
+--- the plugin keeps the last applied version, so a change you make by hand
+--- afterwards stays.
+---   1: collections in the nav bar and on Home.
+---   2: Nav bar = Home, Library, Collections, History, Stats (Settings stays
+---      in the quick settings bar). Library = 4 × 4 covers, series order.
+---   3: Home = Currently reading and an Up next cover row. Three sections do
+---      not fit above the nav bar on a Paperwhite; the collection tiles are
+---      one tap away on the Collections tab.
+local LAUNCHER_VERSION = 3
+local UP_NEXT_ROW = "coll_row_theque" -- SimpleUI instance ids must hold "_row_"
+
 local function applyLauncher(settings, shelves)
-    if (settings:readSetting("launcher_version") or 0) >= LAUNCHER_VERSION then return end
+    local done = settings:readSetting("launcher_version") or 0
+    if done >= LAUNCHER_VERSION then return end
     local ok, SUI = pcall(require, "infra/sui_store")
     if not ok or not SUI or not SUI.readSetting then return end
-    local tabs = SUI:readSetting("simpleui_bar_tabs")
-    if type(tabs) == "table" then
-        for i, tab in ipairs(tabs) do
-            if tab == "browse_tags" then tabs[i] = "collections" end
-        end
-        SUI:saveSetting("simpleui_bar_tabs", tabs)
-    end
-    SUI:saveSetting("simpleui_hs_collections_enabled", true)
     local names = {}
     for _, shelf in ipairs(shelves) do table.insert(names, shelf.label) end
-    SUI:saveSetting("simpleui_coll_list", names)
-    SUI:saveSetting("simpleui_coll_sort_mode", "manual")
-    SUI:saveSetting("simpleui_coll_excluded", { ReadCollection.default_collection_name })
-    local layout = SUI:readSetting("simpleui_layout")
-    local page = type(layout) == "table" and type(layout.pages) == "table" and layout.pages[1]
-    if page and type(page.modules) == "table" then
-        local has = false
-        for _, m in ipairs(page.modules) do if m == "collections" then has = true end end
-        if not has then table.insert(page.modules, math.min(2, #page.modules + 1), "collections") end
-        SUI:saveSetting("simpleui_layout", layout)
+
+    if done < 1 then
+        SUI:saveSetting("simpleui_hs_collections_enabled", true)
+        SUI:saveSetting("simpleui_coll_list", names)
+        SUI:saveSetting("simpleui_coll_sort_mode", "manual")
+        SUI:saveSetting("simpleui_coll_excluded", { ReadCollection.default_collection_name })
     end
+
+    if done < 2 then
+        -- An Up next row: a SimpleUI "Featured Collection" instance.
+        local instances = SUI:readSetting("simpleui_coll_row_instances") or {}
+        local has_row = false
+        for _, id in ipairs(instances) do if id == UP_NEXT_ROW then has_row = true end end
+        if not has_row then table.insert(instances, UP_NEXT_ROW) end
+        SUI:saveSetting("simpleui_coll_row_instances", instances)
+        SUI:saveSetting("simpleui_hs_" .. UP_NEXT_ROW .. "_coll_name", names[1])
+        SUI:saveSetting("simpleui_hs_" .. UP_NEXT_ROW .. "_enabled", true)
+
+        local layout = SUI:readSetting("simpleui_layout")
+        if type(layout) == "table" and type(layout.pages) == "table" and layout.pages[1] then
+            layout.pages[1].modules = { "currently", UP_NEXT_ROW, "collections" }
+            SUI:saveSetting("simpleui_layout", layout)
+        end
+        SUI:saveSetting("simpleui_hs_recent_enabled", false)
+
+        SUI:saveSetting("simpleui_bar_tabs", { "homescreen", "home", "collections", "history", "stats_calendar" })
+
+        -- Library: 4 × 4 covers. The 13 genre folders fit on one page.
+        local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
+        if ok_bim and BookInfoManager then
+            BookInfoManager:saveSetting("nb_cols_portrait", 4)
+            BookInfoManager:saveSetting("nb_rows_portrait", 4)
+        end
+        local ok_fc, FileChooser = pcall(require, "ui/widget/filechooser")
+        if ok_fc and FileChooser then
+            FileChooser.nb_cols_portrait = 4
+            FileChooser.nb_rows_portrait = 4
+        end
+        -- Series order in a genre folder: series books in reading order, then
+        -- the other books by title.
+        G_reader_settings:saveSetting("collate", "series")
+    end
+
+    if done < 3 then
+        local layout = SUI:readSetting("simpleui_layout")
+        if type(layout) == "table" and type(layout.pages) == "table" and layout.pages[1] then
+            layout.pages[1].modules = { "currently", UP_NEXT_ROW }
+            SUI:saveSetting("simpleui_layout", layout)
+        end
+    end
+
     settings:saveSetting("launcher_version", LAUNCHER_VERSION)
     settings:flush()
     return true
+end
+
+--- Folders the library never shows. Amazon's "Downloads" holds store
+--- downloads that KOReader cannot open.
+local HIDDEN_DIRS = { "^Downloads$" }
+
+local function hideDirs()
+    local ok, FileChooser = pcall(require, "ui/widget/filechooser")
+    if not ok or not FileChooser or type(FileChooser.exclude_dirs) ~= "table" then return end
+    for _, pattern in ipairs(HIDDEN_DIRS) do
+        local present = false
+        for _, p in ipairs(FileChooser.exclude_dirs) do if p == pattern then present = true end end
+        if not present then table.insert(FileChooser.exclude_dirs, pattern) end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -544,6 +601,7 @@ local function refreshFileManager()
 end
 
 function Theque:init()
+    hideDirs()
     self.check_task = function() self:check(false) end
     self.ui.menu:registerToMainMenu(self)
     self:scheduleCheck(5)
@@ -643,7 +701,7 @@ function Theque:sync(manual)
     if manual or changed or launcher_changed or #report.failed > 0 then
         local text = reportText(report, #manifest.books)
         if launcher_changed then
-            text = text .. "\n\n" .. _("The Home screen and nav bar now show your theque collections. Restart KOReader to see them.")
+            text = text .. "\n\n" .. _("The Home screen, nav bar and library have a new layout. Restart KOReader to see it.")
         end
         UIManager:show(InfoMessage:new{ text = text, timeout = (manual or launcher_changed) and nil or 6 })
     end
