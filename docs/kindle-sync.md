@@ -16,7 +16,7 @@ The KOReader plugin `koreader/theque.koplugin` makes the Kindle library match th
 
 The plugin sets the layout once (it keeps `launcher_version` in its settings, so changes you make by hand afterwards stay):
 
-- **Home**: Currently reading, an **Up next** cover row (a SimpleUI Featured Collection, `coll_row_theque`), the collection tiles.
+- **Home**: Currently reading and an **Up next** cover row (a SimpleUI Featured Collection, `coll_row_theque`). A third section does not fit above the nav bar; the collection tiles are on the Collections tab.
 - **Nav bar**: Home, Library, Collections, History, Stats. Settings is in the quick settings bar.
 - **Library**: 4 × 4 covers, so the genre folders fit on one page. Sorted by series: series books in reading order, then the other books by title. Amazon's `Downloads` folder is hidden.
 

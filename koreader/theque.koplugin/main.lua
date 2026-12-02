@@ -319,10 +319,12 @@ end
 --- the plugin keeps the last applied version, so a change you make by hand
 --- afterwards stays.
 ---   1: collections in the nav bar and on Home.
----   2: Home = Currently reading, an Up next cover row, the collection tiles.
----      Nav bar = Home, Library, Collections, History, Stats (Settings stays
+---   2: Nav bar = Home, Library, Collections, History, Stats (Settings stays
 ---      in the quick settings bar). Library = 4 × 4 covers, series order.
-local LAUNCHER_VERSION = 2
+---   3: Home = Currently reading and an Up next cover row. Three sections do
+---      not fit above the nav bar on a Paperwhite; the collection tiles are
+---      one tap away on the Collections tab.
+local LAUNCHER_VERSION = 3
 local UP_NEXT_ROW = "coll_row_theque" -- SimpleUI instance ids must hold "_row_"
 
 local function applyLauncher(settings, shelves)
@@ -373,6 +375,14 @@ local function applyLauncher(settings, shelves)
         -- Series order in a genre folder: series books in reading order, then
         -- the other books by title.
         G_reader_settings:saveSetting("collate", "series")
+    end
+
+    if done < 3 then
+        local layout = SUI:readSetting("simpleui_layout")
+        if type(layout) == "table" and type(layout.pages) == "table" and layout.pages[1] then
+            layout.pages[1].modules = { "currently", UP_NEXT_ROW }
+            SUI:saveSetting("simpleui_layout", layout)
+        end
     end
 
     settings:saveSetting("launcher_version", LAUNCHER_VERSION)
